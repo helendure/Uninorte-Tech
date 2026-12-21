@@ -1,0 +1,37 @@
+# Entorno virtual
+venv/
+.venv/
+env/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Variables de entorno secretas
+.env
+.env.*
+!.env.example
+*.bak
+*.db-*
+*.sqlite
+**/credenciales*.txt
+UNINORTE_TECH_CODIGO_GITHUB.zip
+UNINORTE_TECH_ENTREGA_FINAL.zip
+
+# Base de datos local de respaldo/pruebas
+*.sqlite3
+*.db
+
+# Archivos de VS Code
+.vscode/*
+!.vscode/settings.json
+
+# Códigos QR generados dinámicamente
+app/static/qr_codes/*
+!app/static/qr_codes/.gitkeep
+
+instance/
+.pytest_cache/
+*.log
