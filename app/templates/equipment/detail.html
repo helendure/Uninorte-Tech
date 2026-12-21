@@ -1,0 +1,4 @@
+{% extends 'base.html' %}{% block page_title %}Ficha del equipo{% endblock %}{% block content %}
+<div class="card-stat"><h2>{{ equipment.display_name }}</h2><p>Propietario: {{ equipment.client.full_name }}</p><p>Estado físico: {{ equipment.physical_condition or 'Sin registrar' }}</p><p>Accesorios: {{ equipment.accessories or 'Sin registrar' }}</p><p>{{ equipment.notes or '' }}</p>
+{% if current_user.role.name in ['ADMIN','COMERCIAL'] %}<a class="btn btn-primary" href="{{ url_for('management.manage',section='equipos',record_id=equipment.id) }}">Editar equipo</a>{% endif %}
+<h3 class="mt-4">Historial de reparaciones</h3>{% for o in equipment.orders %}<p><a href="{{ url_for('orders.detail',order_id=o.id) }}">{{ o.order_number }}</a> · {{ o.status_label }} · {{ o.reported_failure }}</p>{% else %}<p>Sin reparaciones.</p>{% endfor %}</div>{% endblock %}

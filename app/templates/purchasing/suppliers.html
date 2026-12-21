@@ -1,0 +1,17 @@
+{% extends 'base.html' %}
+{% block title %}Proveedores{% endblock %}
+{% block page_title %}Proveedores{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between mb-3"><h2>Listado de proveedores</h2><a class="btn btn-outline-primary" href="{{ url_for('purchasing.prices') }}">Comparativa de precios</a></div>
+<section class="card-stat mb-4">
+<form method="get" class="d-flex gap-2 mb-3"><input name="q" class="form-control" placeholder="Nombre o RUC" value="{{ request.args.get('q','') }}"><button class="btn btn-outline-primary">Buscar</button></form>
+<div class="table-responsive"><table class="table align-middle"><thead><tr><th>Proveedor</th><th>RUC</th><th>Contacto</th><th>Teléfono / correo</th><th>Estado</th><th></th></tr></thead><tbody>
+{% for s in suppliers %}<tr><td>{{ s.name }}</td><td>{{ s.document_number or '—' }}</td><td>{{ s.contact or '—' }}</td><td>{{ s.phone or '' }}<br>{{ s.email or '' }}</td><td>{{ 'Activo' if s.is_active else 'Inactivo' }}</td><td><a class="btn btn-sm btn-outline-primary" href="{{ url_for('purchasing.suppliers',supplier_id=s.id) }}">Editar</a></td></tr>{% else %}<tr><td colspan="6">No hay proveedores registrados.</td></tr>{% endfor %}
+</tbody></table></div></section>
+<section class="card-stat"><h3>{{ 'Editar proveedor' if supplier else 'Registrar proveedor' }}</h3>
+<form method="post" class="row g-3"><input name="csrf_token" type="hidden" value="{{ csrf_token() }}">
+{% for name,label,required in [('name','Nombre / razón social',true),('document_number','RUC (solo números)',false),('contact','Persona de contacto',false),('phone','Teléfono',false),('email','Correo',false),('address','Dirección',false)] %}
+<div class="col-md-6"><label class="form-label" for="{{ name }}">{{ label }}</label><input id="{{ name }}" class="form-control" name="{{ name }}" type="{{ 'email' if name=='email' else 'text' }}" value="{{ supplier|attr(name) or '' if supplier else '' }}" {{ 'required' if required }} {% if name=='document_number' %}inputmode="numeric" pattern="[0-9]{1,30}"{% endif %} maxlength="{{ 30 if name in ['document_number','phone'] else 250 if name=='address' else 150 }}"></div>{% endfor %}
+<div class="col-md-6"><label class="form-label">Estado</label><select class="form-select" name="is_active"><option value="1">Activo</option><option value="0" {{ 'selected' if supplier and not supplier.is_active }}>Inactivo</option></select></div>
+<div class="col-12"><label class="form-label">Observaciones</label><textarea class="form-control" name="notes" maxlength="5000">{{ supplier.notes or '' if supplier else '' }}</textarea></div><div><button class="btn btn-primary">Guardar proveedor</button>{% if supplier %} <a class="btn btn-light" href="{{ url_for('purchasing.suppliers') }}">Cancelar edición</a>{% endif %}</div>
+</form></section>{% endblock %}

@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block page_title %}{{ 'Usuarios y permisos' if section=='usuarios' else ('Editar ' if obj else 'Registrar ') ~ section }}{% endblock %}
+{% block content %}
+{% if section=='usuarios' %}
+<div class="mb-4"><h1>Usuarios y permisos</h1><p class="text-secondary">Creá una cuenta individual para cada persona. El rol determina su módulo de inicio y las operaciones autorizadas.</p><div class="d-flex flex-wrap gap-2 mb-3"><a class="btn btn-outline-primary" href="{{ url_for('workspaces.administration') }}">Volver a Administración</a>{% for role,label in [('ADMIN','Administradores'),('COMERCIAL','Recepción / Comercial'),('TECNICO','Técnicos')] %}<a class="btn btn-light" href="{{ url_for('workspaces.users',rol=role) }}">{{ label }}</a>{% endfor %}<a class="btn btn-light" href="{{ url_for('workspaces.users') }}">Todos</a></div><div class="alert alert-info">Administrador: acceso completo. Recepción / Comercial: atención, presupuestos y entregas. Técnico: diagnóstico, reparación y calidad de órdenes asignadas e inventario.</div></div>
+{% endif %}
+<div class="card-stat"><h2>{{ 'Editar' if obj else 'Registrar' }} {{ section }}</h2>
+<form method="post" class="row g-3"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+{% for name,label,kind,required in fields %}
+<div class="col-md-6"><label class="form-label" for="{{ name }}">{{ label }}{{ ' *' if required }}</label>
+{% set val = obj|attr(name) if obj and name != 'password' else '' %}
+{% if name=='role_id' and not obj and default_role %}{% set val=default_role.id %}{% endif %}
+{% if kind == 'select' %}<select class="form-select" id="{{ name }}" name="{{ name }}" {{ 'required' if required }}>
+{% if not obj and name in ['client_id','equipment_id'] %}<option value="" selected disabled>Seleccionar…</option>{% endif %}
+{% for value,text in options[name] %}<option value="{{ value }}" {{ 'selected' if val|string == value|string }}>{{ text }}</option>{% endfor %}</select>
+{% elif kind == 'textarea' %}<textarea class="form-control" id="{{ name }}" name="{{ name }}" maxlength="5000" {{ 'required' if required }}>{{ val or '' }}</textarea>
+{% else %}<input class="form-control" id="{{ name }}" name="{{ name }}" {% if name=="document_number" %}inputmode="numeric" pattern="[0-9]+" title="Solo números, sin puntos ni guiones"{% endif %} type="{{ kind }}" value="{{ val or (0 if kind=='number' else '') }}" {% if kind=='number' %}min="0" step="{{ '0.01' if 'price' in name else '1' }}"{% else %}maxlength="200"{% endif %} {{ 'required' if required }}>{% endif %}</div>
+{% endfor %}<div class="col-12"><button class="btn btn-primary" type="submit">Guardar {{ section }}</button> <a class="btn btn-light" href="{{ url_for('dashboard.index') }}">Volver al panel</a></div></form></div>
+{% if section == 'usuarios' %}
+<div class="card-stat mt-4"><h3>Cuentas del sistema</h3>
+<form method="get" class="d-flex flex-wrap gap-2 mb-3"><input class="form-control" style="max-width:360px" name="q" placeholder="Buscar por usuario o nombre" value="{{ request.args.get('q','') }}"><input type="hidden" name="rol" value="{{ request.args.get('rol','') }}"><button class="btn btn-outline-primary">Buscar</button></form>
+<div class="table-responsive"><table class="table"><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Activo</th><th>Acción</th></tr>{% for u in users %}<tr><td>{{ u.username }}</td><td>{{ u.full_name }}</td><td>{{ u.role_label }}</td><td>{{ 'Sí' if u.is_active else 'No' }}</td><td><a href="{{ url_for('workspaces.users',record_id=u.id) }}">Editar</a></td></tr>{% else %}<tr><td colspan="5">No hay usuarios con ese filtro.</td></tr>{% endfor %}</table></div></div>{% endif %}
+{% endblock %}

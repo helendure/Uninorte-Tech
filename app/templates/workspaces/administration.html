@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+{% block title %}Administración{% endblock %}
+{% block page_title %}Módulo de Administración{% endblock %}
+{% block content %}
+<h1>Administración del sistema</h1><p class="text-secondary">Creá una cuenta por persona y asignale las funciones que necesita. Tu perfil administrador tiene acceso a los tres módulos.</p>
+<div class="metric-grid mb-4"><div class="card-stat metric"><strong>{{ active_users }}</strong><small>Usuarios activos</small></div>{% for role,count in role_counts.items() %}<div class="card-stat metric"><strong>{{ count }}</strong><small>{{ {'ADMIN':'Administradores','COMERCIAL':'Recepción / Comercial','TECNICO':'Técnicos'}[role] }}</small></div>{% endfor %}</div>
+<div class="row g-4">
+{% for role,title,description,endpoint,icon in [('ADMIN','Administración','Usuarios, permisos, indicadores y gestión completa del sistema.','workspaces.administration','person-gear'),('COMERCIAL','Recepción / Comercial','Clientes, equipos, recepción de órdenes, presupuestos, borradores y entregas.','workspaces.reception','person-workspace'),('TECNICO','Taller técnico','Órdenes asignadas, diagnósticos, reparación, materiales y control de calidad.','workspaces.technical','tools')] %}
+<div class="col-lg-4"><section class="card-stat h-100"><i class="bi bi-{{ icon }} fs-2 text-primary"></i><h2 class="h4 mt-3">{{ title }}</h2><p>{{ description }}</p><a class="btn btn-primary mb-2" href="{{ url_for('workspaces.users',rol=role) }}">Crear / ver {{ 'administradores' if role=='ADMIN' else ('personal de recepción' if role=='COMERCIAL' else 'técnicos') }}</a>{% if role!='ADMIN' %}<a class="btn btn-outline-primary mb-2" href="{{ url_for(endpoint) }}">Abrir módulo</a>{% endif %}</section></div>{% endfor %}</div>
+<div class="card-stat mt-4"><h3>Gestión general</h3><div class="d-flex flex-wrap gap-2"><a class="btn btn-outline-primary" href="{{ url_for('workspaces.users') }}">Todos los usuarios</a><a class="btn btn-light" href="{{ url_for('dashboard.index') }}">Dashboard general</a><a class="btn btn-light" href="{{ url_for('orders.list_orders') }}">Todas las órdenes</a><a class="btn btn-light" href="{{ url_for('workshop.index') }}">Inventario</a></div></div>
+{% endblock %}

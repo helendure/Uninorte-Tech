@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Clientes{% endblock %}
+{% block page_title %}Gestión de Clientes{% endblock %}
+
+{% block content %}
+<div class="card-stat">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h5 class="fw-bold mb-0">Clientes Registrados</h5>
+        <span class="badge bg-primary">{{ clients|length }} clientes</span>
+    </div>
+    <form method="get" class="d-flex gap-2 mb-3"><input class="form-control" name="q" value="{{ request.args.get('q','') }}" placeholder="Buscar registros"><button class="btn btn-outline-primary">Buscar</button></form>{% if current_user.role.name in ['ADMIN', 'COMERCIAL'] %}<a class="btn btn-primary mb-3" href="{{ url_for('management.manage',section='clientes') }}">Registrar clientes</a>{% endif %}<div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>C.I. / RUC</th>
+                    <th>Nombre Completo</th>
+                    <th>Teléfono</th>
+                    <th>Email</th>
+                    <th>Dirección</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for client in clients %}
+                <tr>
+                    <td class="fw-bold">{{ client.document_number }}</td>
+                    <td><a href="{{ url_for('clients.detail',client_id=client.id) }}">{{ client.full_name }}</a></td>
+                    <td>{{ client.phone }}</td>
+                    <td>{{ client.email or '-' }}</td>
+                    <td>{{ client.address or '-' }}</td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="5" class="text-center text-muted py-4">No hay clientes registrados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

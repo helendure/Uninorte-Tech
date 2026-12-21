@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Taller e Inventario{% endblock %}
+{% block page_title %}Taller Técnico y Repuestos{% endblock %}
+
+{% block content %}
+<div class="card-stat">
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h5 class="fw-bold mb-0">Catálogo de Repuestos e Insumos</h5>
+        <span class="badge bg-primary">{{ parts|length }} artículos</span>
+    </div>
+    <form method="get" class="d-flex gap-2 mb-3"><input class="form-control" name="q" value="{{ request.args.get('q','') }}" placeholder="Buscar registros"><button class="btn btn-outline-primary">Buscar</button></form>{% if current_user.role.name in ['ADMIN', 'TECNICO'] %}<a class="btn btn-primary mb-3" href="{{ url_for('management.manage',section='repuestos') }}">Registrar repuestos</a>{% endif %}<div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Código</th>
+                    <th>Descripción</th>
+                    <th>Categoría</th>
+                    <th>Precio Venta</th>
+                    <th>Stock Actual</th>
+                    <th>Estado Stock</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for part in parts %}
+                <tr>
+                    <td class="fw-bold">{{ part.code }}</td>
+                    <td>{% if current_user.role.name in ['ADMIN','TECNICO'] %}<a href="{{ url_for('management.manage',section='repuestos',record_id=part.id) }}">{{ part.name }}</a>{% else %}{{ part.name }}{% endif %}</td>
+                    <td><span class="badge bg-light text-dark border">{{ part.category }}</span></td>
+                    <td class="fw-semibold">₲ {{ "{:,.0f}".format(part.selling_price).replace(',', '.') }}</td>
+                    <td class="fw-bold">{{ part.stock_quantity }} unid.</td>
+                    <td>
+                        {% if part.is_low_stock %}
+                        <span class="badge bg-danger">Stock Bajo (mín: {{ part.min_stock_alert }})</span>
+                        {% else %}
+                        <span class="badge bg-success">Disponible</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-4">No hay repuestos cargados.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% if current_user.role.name in ['ADMIN','TECNICO'] %}<div class="card-stat mt-4"><h3>Entrada / ajuste de inventario</h3><form method="post" action="{{ url_for('workshop.movement') }}" class="row g-2"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><div class="col-md-4"><select class="form-select" name="part_id">{% for p in parts %}<option value="{{ p.id }}">{{ p.name }}</option>{% endfor %}</select></div><div class="col-md-3"><select class="form-select" name="direction"><option>ENTRADA</option><option>AJUSTE_SALIDA</option></select></div><div class="col-md-2"><input class="form-control" name="quantity" type="number" min="1" value="1" required></div><div class="col-md-3"><input class="form-control" name="notes" placeholder="Motivo obligatorio" required></div><div><button class="btn btn-primary">Registrar movimiento</button></div></form></div>{% endif %}<div class="card-stat mt-4"><h3>Últimos movimientos</h3><div class="table-responsive"><table class="table"><tr><th>Fecha y hora local</th><th>Repuesto</th><th>Tipo</th><th>Cantidad</th><th>Usuario</th><th>Motivo</th></tr>{% for m in movements %}<tr><td>{{ m.created_at|fecha_local }}</td><td>{{ m.part.name }}</td><td>{{ m.movement_type }}</td><td>{{ m.quantity }}</td><td>{{ m.user.username }}</td><td>{{ m.notes or '' }}</td></tr>{% endfor %}</table></div></div>{% endblock %}

@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Factura interna · {{ order.order_number }}{% endblock %}
+{% block page_title %}Facturación interna{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{{ url_for('static',filename='css/invoice.css') }}">{% endblock %}
+{% block content %}
+<div class="invoice-page-intro"><div><div class="invoice-eyebrow">Administración / Facturación</div><h1 class="mt-2 mb-1">Factura interna</h1><p class="text-secondary mb-0">Orden {{ order.order_number }} · {{ order.client.full_name }}</p></div><a class="btn btn-light" href="{{ url_for('orders.detail',order_id=order.id) }}">Volver a la orden</a></div>
+
+<section class="invoice-editor"><h2>Conceptos del documento</h2><p class="small text-secondary">Revisá los conceptos y guardá para actualizar la vista de impresión.</p>
+<form method="post" id="invoiceEditor"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<div class="table-responsive"><table class="table align-middle" id="invoiceTable"><thead><tr><th>Descripción</th><th>Cantidad</th><th>Precio unitario Gs.</th><th></th></tr></thead><tbody>
+{% for item in items %}<tr><td><input class="form-control" name="description" value="{{ item.description }}" required maxlength="200" aria-label="Descripción del concepto"></td><td><input class="form-control" type="number" min="1" max="100000" name="quantity" value="{{ item.quantity }}" required aria-label="Cantidad"></td><td><input class="form-control" type="number" min="0" max="99999999.99" step="0.01" name="unit_price" value="{{ item.unit_price }}" required aria-label="Precio unitario"></td><td><button type="button" class="btn btn-light remove-item" aria-label="Quitar concepto"><i class="bi bi-trash"></i></button></td></tr>{% endfor %}
+</tbody></table></div>
+<button type="button" class="btn btn-outline-primary btn-sm" id="addInvoiceItem"><i class="bi bi-plus-lg me-1"></i>Agregar concepto</button>
+<label class="form-label d-block mt-3" for="invoiceNotes">Observaciones del documento</label><textarea class="form-control" id="invoiceNotes" name="notes" rows="2" maxlength="5000">{{ invoice.notes or '' if invoice else '' }}</textarea>
+<div class="invoice-editor-footer"><div>{% if invoice %}<h3>Total guardado: Gs. {{ invoice.total|gs }}</h3>{% else %}<span class="text-secondary">Documento todavía sin guardar.</span>{% endif %}<div id="invoiceDirtyMessage" class="invoice-dirty" aria-live="polite"></div></div><button class="btn btn-primary" type="submit"><i class="bi bi-check2 me-1"></i>Guardar borrador</button></div>
+</form></section>
+
+<div class="invoice-document-heading"><h2>Vista de impresión{{ ' · Documento guardado' if invoice else ' · Sin guardar' }}</h2><button type="button" class="btn btn-outline-primary" id="printInvoice" {{ 'disabled' if not invoice }}><i class="bi bi-printer me-1"></i>Imprimir / Guardar PDF</button></div>
+
+<article class="invoice-paper" id="invoiceDocument" aria-label="Factura interna sin validez fiscal">
+<div class="invoice-accent"></div>
+<header class="invoice-head"><div class="invoice-brand"><div class="invoice-monogram">U</div><div><div class="invoice-brand-name">UNINORTE TECH</div><div>Servicio técnico de equipos electrónicos</div><div class="invoice-muted">Gestión y trazabilidad de reparaciones</div><div class="invoice-muted">Atención y reparación de equipos</div></div></div><div class="invoice-kind"><h2>FACTURA INTERNA</h2><div class="invoice-number">{{ 'INT-' ~ (invoice.created_at|fecha_local('%Y')) ~ '-' ~ ('%06d'|format(invoice.id)) if invoice else 'PENDIENTE DE NUMERACIÓN' }}</div><div class="invoice-muted">Fecha: {{ preview_date|fecha_local }}</div></div></header>
+<div class="invoice-validity-strip">DOCUMENTO INTERNO · SIN VALIDEZ FISCAL</div>
+
+<div class="invoice-info-grid"><section><div class="invoice-section-label">Datos del cliente</div><div class="invoice-client-name">{{ invoice.customer_name if invoice else order.client.full_name }}</div><div class="invoice-data-line"><span>Documento / RUC:</span> {{ order.client.document_number }}</div><div class="invoice-data-line"><span>Dirección:</span> {{ order.client.address or 'No registrada' }}</div><div class="invoice-data-line"><span>Teléfono:</span> {{ order.client.phone }}</div>{% if order.client.email %}<div class="invoice-data-line"><span>Correo:</span> {{ order.client.email }}</div>{% endif %}</section>
+<section class="invoice-ref"><div class="invoice-section-label">Referencia del servicio</div><div class="invoice-data-line"><span>Orden:</span> <strong>{{ order.order_number }}</strong></div><div class="invoice-data-line"><span>Equipo:</span> {{ order.equipment.equipment_type }} {{ order.equipment.brand }} {{ order.equipment.model }}</div>{% if order.equipment.serial_number %}<div class="invoice-data-line"><span>Serie:</span> {{ order.equipment.serial_number }}</div>{% endif %}<div class="invoice-data-line"><span>Recepción:</span> {{ order.entry_date|fecha_local }}</div><div class="invoice-data-line"><span>Atendido por:</span> {{ issuer.full_name if issuer else 'Administración' }}</div><div class="invoice-data-line"><span>Moneda:</span> Guaraníes (PYG)</div></section></div>
+
+<table class="invoice-lines"><thead><tr><th>N.º</th><th>Descripción del servicio / repuesto</th><th>Cant.</th><th>P. unitario</th><th>Importe</th></tr></thead><tbody>{% for item in items %}<tr><td>{{ '%02d'|format(loop.index) }}</td><td>{{ item.description }}</td><td>{{ item.quantity }}</td><td>{{ item.unit_price|gs }}</td><td>{{ (item.quantity * item.unit_price)|gs }}</td></tr>{% endfor %}</tbody></table>
+
+<div class="invoice-bottom"><section><div class="invoice-section-label">Observaciones</div><div class="invoice-notes">{{ invoice.notes if invoice and invoice.notes else 'Servicio y materiales correspondientes a la orden indicada.' }}</div><p class="invoice-muted mt-3 mb-0">Este documento detalla los conceptos del servicio. No acredita un pago.</p></section><section><div class="invoice-total-row"><span>Subtotal</span><strong>Gs. {{ preview_total|gs }}</strong></div><div class="invoice-total-final"><span>TOTAL Gs.</span><strong>{{ preview_total|gs }}</strong></div><div class="invoice-total-caption">Importes expresados en guaraníes</div><div class="invoice-total-row"><span>Abonos registrados</span><strong>Gs. {{ paid_amount|gs }}</strong></div><div class="invoice-total-row" style="border-top:1px solid #dbe3ef;font-weight:700"><span>Saldo pendiente</span><strong>Gs. {{ balance_due|gs }}</strong></div></section></div>
+<div class="invoice-signatures"><div>Firma / aclaración del responsable</div><div>Firma / aclaración del cliente</div></div>
+<footer class="invoice-footer"><strong>SIN VALIDEZ FISCAL</strong>Documento interno sin timbrado ni emisión electrónica.<br>UNINORTE TECH · {{ order.order_number }} · {{ 'Borrador interno BOR-%05d'|format(invoice.id) if invoice else 'Vista previa sin guardar' }}</footer>
+</article>
+
+<template id="invoiceItemTemplate"><tr><td><input class="form-control" name="description" required maxlength="200" aria-label="Descripción del concepto"></td><td><input class="form-control" type="number" name="quantity" min="1" max="100000" value="1" required aria-label="Cantidad"></td><td><input class="form-control" type="number" name="unit_price" min="0" max="99999999.99" step="0.01" value="0" required aria-label="Precio unitario"></td><td><button type="button" class="btn btn-light remove-item" aria-label="Quitar concepto"><i class="bi bi-trash"></i></button></td></tr></template>
+{% endblock %}
+{% block scripts %}<script>
+const invoiceEditor=document.getElementById('invoiceEditor');
+const printInvoice=document.getElementById('printInvoice');
+function markInvoiceDirty(){printInvoice.disabled=true;document.getElementById('invoiceDirtyMessage').textContent='Hay cambios sin guardar. Guardá para actualizar el documento e imprimir.';}
+invoiceEditor.addEventListener('input',markInvoiceDirty);
+document.getElementById('addInvoiceItem').addEventListener('click',()=>{document.querySelector('#invoiceTable tbody').append(document.getElementById('invoiceItemTemplate').content.cloneNode(true));markInvoiceDirty();});
+invoiceEditor.addEventListener('click',(event)=>{const button=event.target.closest('.remove-item');if(button){button.closest('tr').remove();markInvoiceDirty();}});
+printInvoice.addEventListener('click',()=>window.print());
+</script>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends 'base.html' %}{% block page_title %}Ficha del cliente{% endblock %}{% block content %}
+<div class="card-stat"><h2>{{ client.full_name }}</h2><p>{{ client.document_number }} · {{ client.phone }} · {{ client.email or '' }}</p><p>{{ client.address or '' }}</p><p>{{ client.notes or '' }}</p>
+{% if current_user.role.name in ['ADMIN','COMERCIAL'] %}<a class="btn btn-primary" href="{{ url_for('management.manage',section='clientes',record_id=client.id) }}">Editar cliente</a>{% endif %}
+<h3 class="mt-4">Equipos asociados</h3>{% for e in client.equipments %}<p><a href="{{ url_for('equipment.detail',equipment_id=e.id) }}">{{ e.display_name }}</a></p>{% else %}<p>Sin equipos.</p>{% endfor %}
+<h3>Órdenes relacionadas</h3>{% for o in client.orders %}<p><a href="{{ url_for('orders.detail',order_id=o.id) }}">{{ o.order_number }}</a> · {{ o.status_label }}</p>{% else %}<p>Sin órdenes.</p>{% endfor %}</div>{% endblock %}
